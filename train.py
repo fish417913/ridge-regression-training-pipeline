@@ -11,7 +11,7 @@ from sklearn.metrics import (
     r2_score,
     root_mean_squared_error,
 )
-from sklearn.model_selection import GridSearchCV, train_test_split
+from sklearn.model_selection import GridSearchCV, RepeatedKFold, train_test_split
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import StandardScaler
 
@@ -25,6 +25,8 @@ METRICS_PATH = ARTIFACTS_DIR / "metrics.json"
 TEST_SIZE = 0.20
 RANDOM_STATE = 42
 CV_FOLDS = 5
+CV_REPEATS = 10
+TOTAL_CV_SPLITS = CV_FOLDS * CV_REPEATS
 MINIMUM_MAE_IMPROVEMENT_PCT = 10.0
 
 ALPHA_VALUES = [0.01, 0.1, 1.0, 10.0, 100.0]
@@ -116,11 +118,17 @@ def main() -> None:
         "regressor__alpha": ALPHA_VALUES,
     }
 
+    cv_strategy = RepeatedKFold(
+        n_splits=CV_FOLDS,
+        n_repeats=CV_REPEATS,
+        random_state=RANDOM_STATE
+    )
+
     ridge_search = GridSearchCV(
         estimator=build_ridge_pipeline(),
         param_grid=parameter_grid,
         scoring="neg_mean_absolute_error",
-        cv=CV_FOLDS,
+        cv=cv_strategy,
         refit=True,
     )
 
@@ -150,6 +158,7 @@ def main() -> None:
             f"fold std={candidate['std_mae']:.4f}"
         )
 
+
     # GridSearchCV refits this selected pipeline on all training data.
     tuned_ridge_model = ridge_search.best_estimator_
 
@@ -160,9 +169,83 @@ def main() -> None:
         ridge_search.best_params_["regressor__alpha"]
     )
     best_cv_mae = float(-ridge_search.best_score_)
+    best_candidate_index = ridge_search.best_index_
 
-    print(f"\nSelected alpha: {best_alpha:.2f}")
+    best_cv_std = float(
+        cv_results["std_test_score"][best_candidate_index]
+    )
+
+    best_cv_standard_error = (
+        best_cv_std / np.sqrt(TOTAL_CV_SPLITS)
+    )
+
+    one_se_mae_threshold = (
+        best_cv_mae + best_cv_standard_error
+    )
+
+    one_se_candidates = [
+        candidate
+        for candidate in cv_candidates
+        if candidate["mean_mae"] <= one_se_mae_threshold
+    ]
+
+    print("\nCandidates within one standard error")
+
+    for candidate in one_se_candidates:
+        print(
+            f"alpha={candidate['alpha']:.2f} | "
+            f"CV MAE={candidate['mean_mae']:.4f}"
+        )
+
+    one_se_selected_candidate = max(
+        one_se_candidates,
+        key=lambda candidate: candidate['alpha']
+    )
+
+    one_se_selected_alpha = one_se_selected_candidate['alpha']
+
+    print(
+        f"One-standard-error selected alpha: "
+        f"{one_se_selected_alpha:.2f}"
+    )
+
+    one_se_ridge_model = build_ridge_pipeline(
+        alpha=one_se_selected_alpha
+    )
+
+    one_se_ridge_model.fit(X_train, y_train)
+    one_se_predictions = one_se_ridge_model.predict(X_test)
+
+    one_se_metrics = calculate_metrics(
+        y_test,
+        one_se_predictions
+    )
+
+    print_metrics(
+        "One-standard-error Ridge test metrics",
+        one_se_metrics
+    )
+
+    selected_model = one_se_ridge_model
+    selected_predictions = one_se_predictions
+    selected_metrics = one_se_metrics
+    selected_alpha = one_se_selected_alpha
+
+    print(
+        f"\nGrid-search best alpha: "
+        f"{best_alpha:.2f}"
+        )
     print(f"Best cross-validation MAE: {best_cv_mae:.4f}")
+
+    print(
+        f"Best CV standard error: "
+        f"{best_cv_standard_error:.4f}"
+        )
+
+    print(
+        f"One-standard-error threshold: ",
+        f"{one_se_mae_threshold:.4f}"
+    )
 
     print_metrics("Tuned Ridge test metrics", tuned_metrics)
 
@@ -173,7 +256,7 @@ def main() -> None:
     mae_improvement_pct = (
         (
             baseline_metrics["mae"]
-            - tuned_metrics["mae"]
+            - selected_metrics["mae"]
         )
         / baseline_metrics["mae"]
     ) * 100
@@ -181,7 +264,7 @@ def main() -> None:
     rmse_improvement_pct = (
         (
             baseline_metrics["rmse"]
-            - tuned_metrics["rmse"]
+            - selected_metrics["rmse"]
         )
         / baseline_metrics["rmse"]
     ) * 100
@@ -210,7 +293,9 @@ def main() -> None:
     metrics = {
         "model": {
             "type": "Ridge",
-            "best_alpha": best_alpha,
+            "grid_search_best_alpha": best_alpha,
+            "selected_alpha": selected_alpha,
+            "selection_rule": "one_standard_error",
         },
         "data": {
             "dataset": "sklearn.datasets.load_diabetes",
@@ -233,6 +318,10 @@ def main() -> None:
             **untuned_metrics,
         },
         "tuned_ridge": tuned_metrics,
+        "selected_ridge": {
+            "alpha": selected_alpha,
+            **selected_metrics,
+        },
         "improvement": {
             "mae_pct": float(mae_improvement_pct),
             "rmse_pct": float(rmse_improvement_pct),
@@ -265,7 +354,7 @@ def main() -> None:
             "The existing model artifact was not overwritten."
         )
 
-    joblib.dump(tuned_ridge_model, MODEL_PATH)
+    joblib.dump(selected_model, MODEL_PATH)
 
     print(f"Saved accepted model: {MODEL_PATH}")
 
@@ -278,7 +367,7 @@ def main() -> None:
 
     predictions_match = bool(
         np.allclose(
-            tuned_predictions,
+            selected_predictions,
             loaded_predictions,
         )
     )

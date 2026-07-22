@@ -1,7 +1,9 @@
 {
   "model": {
     "type": "Ridge",
-    "best_alpha": 10.0
+    "grid_search_best_alpha": 1.0,
+    "selected_alpha": 10.0,
+    "selection_rule": "one_standard_error"
   },
   "data": {
     "dataset": "sklearn.datasets.load_diabetes",
@@ -26,32 +28,32 @@
   "cross_validation": {
     "folds": 5,
     "scoring": "mean_absolute_error",
-    "best_mae": 45.40145594414554,
+    "best_mae": 44.87047900918423,
     "candidates": [
       {
         "alpha": 0.01,
-        "mean_mae": 45.54177060457256,
-        "std_mae": 3.1106456597668286
+        "mean_mae": 44.917236424520816,
+        "std_mae": 3.187617963399203
       },
       {
         "alpha": 0.1,
-        "mean_mae": 45.528314567451915,
-        "std_mae": 3.0804771820413377
+        "mean_mae": 44.910068713122556,
+        "std_mae": 3.184313156981366
       },
       {
         "alpha": 1.0,
-        "mean_mae": 45.4829452801745,
-        "std_mae": 2.9124303977024186
+        "mean_mae": 44.87047900918423,
+        "std_mae": 3.1730273049694206
       },
       {
         "alpha": 10.0,
-        "mean_mae": 45.40145594414554,
-        "std_mae": 2.581155810266508
+        "mean_mae": 44.884651773798105,
+        "std_mae": 3.160941279995187
       },
       {
         "alpha": 100.0,
-        "mean_mae": 46.12819236848799,
-        "std_mae": 2.8879972263307843
+        "mean_mae": 45.80952844932292,
+        "std_mae": 3.1390756619078903
       }
     ]
   },
@@ -67,6 +69,12 @@
     "r2": 0.45414652070698225
   },
   "tuned_ridge": {
+    "mae": 42.81199941834889,
+    "rmse": 53.777454065343896,
+    "r2": 0.45414652070698225
+  },
+  "selected_ridge": {
+    "alpha": 10.0,
     "mae": 42.85682524780061,
     "rmse": 53.62628756889519,
     "r2": 0.4572109567780849

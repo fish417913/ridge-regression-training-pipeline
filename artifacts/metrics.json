@@ -1,0 +1,84 @@
+{
+  "model": {
+    "type": "Ridge",
+    "best_alpha": 10.0
+  },
+  "data": {
+    "dataset": "sklearn.datasets.load_diabetes",
+    "total_samples": 442,
+    "training_samples": 353,
+    "test_samples": 89,
+    "test_size": 0.2,
+    "random_state": 42,
+    "feature_names": [
+      "age",
+      "sex",
+      "bmi",
+      "bp",
+      "s1",
+      "s2",
+      "s3",
+      "s4",
+      "s5",
+      "s6"
+    ]
+  },
+  "cross_validation": {
+    "folds": 5,
+    "scoring": "mean_absolute_error",
+    "best_mae": 45.40145594414554,
+    "candidates": [
+      {
+        "alpha": 0.01,
+        "mean_mae": 45.54177060457256,
+        "std_mae": 3.1106456597668286
+      },
+      {
+        "alpha": 0.1,
+        "mean_mae": 45.528314567451915,
+        "std_mae": 3.0804771820413377
+      },
+      {
+        "alpha": 1.0,
+        "mean_mae": 45.4829452801745,
+        "std_mae": 2.9124303977024186
+      },
+      {
+        "alpha": 10.0,
+        "mean_mae": 45.40145594414554,
+        "std_mae": 2.581155810266508
+      },
+      {
+        "alpha": 100.0,
+        "mean_mae": 46.12819236848799,
+        "std_mae": 2.8879972263307843
+      }
+    ]
+  },
+  "baseline": {
+    "mae": 64.00646146990485,
+    "rmse": 73.22249283682244,
+    "r2": -0.011962984778542296
+  },
+  "untuned_ridge": {
+    "alpha": 1.0,
+    "mae": 42.81199941834889,
+    "rmse": 53.777454065343896,
+    "r2": 0.45414652070698225
+  },
+  "tuned_ridge": {
+    "mae": 42.85682524780061,
+    "rmse": 53.62628756889519,
+    "r2": 0.4572109567780849
+  },
+  "improvement": {
+    "mae_pct": 33.04297056329004,
+    "rmse_pct": 26.7625486496311
+  },
+  "acceptance": {
+    "metric": "mae",
+    "minimum_improvement_pct": 10.0,
+    "actual_improvement_pct": 33.04297056329004,
+    "accepted": true
+  }
+}

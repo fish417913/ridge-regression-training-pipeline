@@ -13,7 +13,7 @@ from sklearn.metrics import (
 )
 from sklearn.model_selection import GridSearchCV, RepeatedKFold, train_test_split
 from sklearn.pipeline import Pipeline
-from sklearn.preprocessing import StandardScaler
+from sklearn.preprocessing import PolynomialFeatures, StandardScaler
 
 
 PROJECT_DIR = Path(__file__).resolve().parent
@@ -36,6 +36,13 @@ def build_ridge_pipeline(alpha: float = 1.0) -> Pipeline:
     """Create a preprocessing and Ridge regression pipeline."""
     return Pipeline(
         steps=[
+            (
+                "polynomial_features",
+                PolynomialFeatures(
+                    degree=2,
+                    include_bias=False,
+                ),
+            ),
             ("scaler", StandardScaler()),
             ("regressor", Ridge(alpha=alpha)),
         ]
@@ -290,12 +297,29 @@ def main() -> None:
     # Save experiment metadata whether the model passes or fails
     # ------------------------------------------------------------------
 
+    polynomial_transformer = selected_model.named_steps[
+        "polynomial_features"
+    ]
+
+    output_feature_count = int(
+        polynomial_transformer.n_output_features_
+    )
+
     metrics = {
         "model": {
             "type": "Ridge",
             "grid_search_best_alpha": best_alpha,
             "selected_alpha": selected_alpha,
             "selection_rule": "one_standard_error",
+        },
+        "preprocessing": {
+            "polynomial_features": {
+                "degree": 2,
+                "include_bias": False,
+                "input_feature_count": X.shape[1],
+                "output_feature_count": output_feature_count,
+            },
+            "scaler": "StandardScaler",
         },
         "data": {
             "dataset": "sklearn.datasets.load_diabetes",

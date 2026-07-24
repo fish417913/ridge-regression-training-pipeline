@@ -62,7 +62,7 @@ A successful run performs the following steps:
 2. Creates reproducible training and test sets
 3. Evaluates a mean-prediction baseline
 4. Trains an untuned Ridge regression model
-5. Tunes the Ridge regularization parameter with five-fold cross-validation
+5. Tunes the Ridge regularization parameter with five-fold cross-validation repeated 10 times
 6. Evaluates the selected model on the untouched test set
 7. Compares the tuned model with the baseline
 8. Applies a model acceptance gate
@@ -116,16 +116,17 @@ The primary model uses a scikit-learn pipeline:
 
 ```text
 Input features
+→ Degree-2 polynomial feature expansion
 → StandardScaler
 → Ridge regression
 → Prediction
 ```
 
-The pipeline ensures that the scaler is fitted only on the training data and that the same preprocessing is applied during inference.
+The pipeline ensures that polynomial feature generation and scaling are fitted only on the training data within each cross-validation fold. Saving the complete pipeline also ensures that the same preprocessing steps are applied during inference.
 
 ## Hyperparameter Tuning
 
-The Ridge regularization parameter, `alpha`, is selected using five-fold cross-validation.
+The Ridge regularization parameter, `alpha`, is evaluated using five-fold cross-validation repeated 10 times.
 
 The search evaluates:
 
@@ -191,7 +192,7 @@ R²:   -0.0120
 
 ### Untuned Ridge Model
 
-The untuned model uses:
+The untuned model uses polynomial feature expansion and:
 
 ```text
 alpha = 1.0
@@ -200,35 +201,56 @@ alpha = 1.0
 Its test results were:
 
 ```text
-MAE:  42.8120
-RMSE: 53.7775
-R²:   0.4541
+MAE:  41.7144
+RMSE: 53.6970
+R²:   0.4558
 ```
 
-### Tuned Ridge Model
+### Selected Ridge Model
 
-The cross-validation search selected:
+Repeated cross-validation and the one-standard-error selection rule selected:
 
 ```text
-alpha = 10.0
+alpha = 100.0
 ```
 
 Its test results were:
 
 ```text
-MAE:  42.8568
-RMSE: 53.6263
-R²:   0.4572
+MAE:  41.5734
+RMSE: 51.5666
+R²:   0.4981
 ```
 
 ### Improvement Over Baseline
 
 ```text
-MAE improvement:  33.04%
-RMSE improvement: 26.76%
+MAE improvement:  35.05%
+RMSE improvement: 29.58%
 ```
 
-The tuned model reduced MAE by approximately 33% compared with the mean-prediction baseline.
+The selected model reduced MAE by approximately 35% and RMSE by approximately 30% compared with the mean-prediction baseline.
+
+### Preprocessing Comparison
+
+Adding degree-2 polynomial features expanded the dataset from 10 input features to 65 transformed features.
+
+Compared with the original scaling-only pipeline:
+
+| Metric                    | Scaling Only | Polynomial Features |
+| ------------------------- | -----------: | ------------------: |
+| Best cross-validation MAE |      44.8705 |             46.9601 |
+| Selected test MAE         |      42.8568 |             41.5734 |
+| Selected test RMSE        |      53.6263 |             51.5666 |
+| Selected test R²          |       0.4572 |              0.4981 |
+| Selected alpha            |         10.0 |               100.0 |
+
+Polynomial preprocessing improved performance on the fixed test set. However, its repeated cross-validation MAE was worse than the original pipeline.
+
+This mixed result suggests that the polynomial features may fit the selected test split well without providing a consistent improvement across different training and validation splits. The increase in the selected Ridge `alpha` from 10.0 to 100.0 also indicates that the expanded feature space required stronger regularization.
+
+Therefore, the experiment demonstrates successful implementation of polynomial feature preprocessing, but it does not provide strong evidence that this preprocessing technique improves generalization on this dataset.
+
 
 ## Model Acceptance Gate
 
@@ -241,7 +263,7 @@ The project requires the candidate model to improve MAE over the baseline by at 
 The actual improvement was:
 
 ```text
-33.04%
+35.05%
 ```
 
 Therefore, the model passed the acceptance gate:
@@ -264,11 +286,12 @@ artifacts/model.joblib
 
 This file contains the complete fitted pipeline:
 
+* The fitted degree-2 `PolynomialFeatures` transformer
 * The fitted `StandardScaler`
 * The fitted Ridge regression model
 * The selected `alpha` value
 
-Saving the entire pipeline ensures that inference uses the same preprocessing applied during training.
+Saving the entire pipeline ensures that inference generates the same polynomial features and applies the same scaling used during training.
 
 ### Experiment Metrics
 
@@ -280,6 +303,7 @@ This file records:
 
 * Dataset name
 * Feature names
+* Preprocessing configuration and transformed feature count
 * Train/test split configuration
 * Random seed
 * Baseline metrics
@@ -313,7 +337,7 @@ This confirms that the serialized pipeline reproduces the predictions generated 
 
 The rejection path was tested by temporarily increasing the required MAE improvement from 10% to 40%.
 
-Because the model improved MAE by only 33.04%, the candidate was rejected:
+Because the model improved MAE by only 35.05%, the candidate was rejected:
 
 ```text
 Model rejected: MAE improvement did not meet the 40.00% threshold.

@@ -1,9 +1,18 @@
 {
   "model": {
     "type": "Ridge",
-    "grid_search_best_alpha": 1.0,
-    "selected_alpha": 10.0,
+    "grid_search_best_alpha": 100.0,
+    "selected_alpha": 100.0,
     "selection_rule": "one_standard_error"
+  },
+  "preprocessing": {
+    "polynomial_features": {
+      "degree": 2,
+      "include_bias": false,
+      "input_feature_count": 10,
+      "output_feature_count": 65
+    },
+    "scaler": "StandardScaler"
   },
   "data": {
     "dataset": "sklearn.datasets.load_diabetes",
@@ -28,32 +37,32 @@
   "cross_validation": {
     "folds": 5,
     "scoring": "mean_absolute_error",
-    "best_mae": 44.87047900918423,
+    "best_mae": 46.9601362679395,
     "candidates": [
       {
         "alpha": 0.01,
-        "mean_mae": 44.917236424520816,
-        "std_mae": 3.187617963399203
+        "mean_mae": 50.320504150287604,
+        "std_mae": 4.580492558284883
       },
       {
         "alpha": 0.1,
-        "mean_mae": 44.910068713122556,
-        "std_mae": 3.184313156981366
+        "mean_mae": 49.785929501098714,
+        "std_mae": 4.324144551178523
       },
       {
         "alpha": 1.0,
-        "mean_mae": 44.87047900918423,
-        "std_mae": 3.1730273049694206
+        "mean_mae": 48.582879405972896,
+        "std_mae": 3.956328559685974
       },
       {
         "alpha": 10.0,
-        "mean_mae": 44.884651773798105,
-        "std_mae": 3.160941279995187
+        "mean_mae": 47.44159362610142,
+        "std_mae": 3.628469276706326
       },
       {
         "alpha": 100.0,
-        "mean_mae": 45.80952844932292,
-        "std_mae": 3.1390756619078903
+        "mean_mae": 46.9601362679395,
+        "std_mae": 3.5869863271060063
       }
     ]
   },
@@ -64,29 +73,29 @@
   },
   "untuned_ridge": {
     "alpha": 1.0,
-    "mae": 42.81199941834889,
-    "rmse": 53.777454065343896,
-    "r2": 0.45414652070698225
+    "mae": 41.71436921703846,
+    "rmse": 53.69695548794688,
+    "r2": 0.4557794556409517
   },
   "tuned_ridge": {
-    "mae": 42.81199941834889,
-    "rmse": 53.777454065343896,
-    "r2": 0.45414652070698225
+    "mae": 41.57340713995808,
+    "rmse": 51.56658184290703,
+    "r2": 0.4981056622801079
   },
   "selected_ridge": {
-    "alpha": 10.0,
-    "mae": 42.85682524780061,
-    "rmse": 53.62628756889519,
-    "r2": 0.4572109567780849
+    "alpha": 100.0,
+    "mae": 41.57340713995808,
+    "rmse": 51.56658184290703,
+    "r2": 0.4981056622801079
   },
   "improvement": {
-    "mae_pct": 33.04297056329004,
-    "rmse_pct": 26.7625486496311
+    "mae_pct": 35.04810891708887,
+    "rmse_pct": 29.57548992790504
   },
   "acceptance": {
     "metric": "mae",
     "minimum_improvement_pct": 10.0,
-    "actual_improvement_pct": 33.04297056329004,
+    "actual_improvement_pct": 35.04810891708887,
     "accepted": true
   }
 }
